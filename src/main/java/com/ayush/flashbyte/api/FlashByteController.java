@@ -19,34 +19,39 @@ public class FlashByteController {
         this.commandFactory = commandFactory;
     }
 
-    @PostMapping("/set")
-    public ResponseEntity<?> set(@Valid @RequestBody SetRequest request) {
+    @PostMapping(value = "/set", consumes = "text/plain", produces = "text/plain")
+    public ResponseEntity<String> set(@RequestBody String body) {
+
+        // Expect format: key:value:ttl(optional)
+        String[] parts = body.split(":");
+
+        String key = parts[0];
+        String value = parts[1];
+        Long ttl = parts.length > 2 ? Long.parseLong(parts[2]) : -1L;
+
         CommandResult result = (CommandResult) executor.execute(
-                commandFactory.createSetCommand(
-                        request.getKey(),
-                        request.getValue(),
-                        request.getTtlMillis()
-                )
-        );
-        return ResponseEntity.ok(result);
+                commandFactory.createSetCommand(key, value, ttl));
+
+        return ResponseEntity.ok("OK");
     }
 
-    @GetMapping("/get/{key}")
-    public ResponseEntity<?> get(@PathVariable String key) {
+    @GetMapping(value = "/get/{key}", produces = "text/plain")
+    public ResponseEntity<String> get(@PathVariable String key) {
+
         CommandResult result = (CommandResult) executor.execute(
-                commandFactory.createGetCommand(key)
-        );
+                commandFactory.createGetCommand(key));
+
         if (!result.success()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(result);
+
+        return ResponseEntity.ok((String) result.data());
     }
 
     @DeleteMapping("/del/{key}")
     public ResponseEntity<?> delete(@PathVariable String key) {
         CommandResult result = (CommandResult) executor.execute(
-                commandFactory.createDelCommand(key)
-        );
+                commandFactory.createDelCommand(key));
         if (!result.success()) {
             return ResponseEntity.notFound().build();
         }

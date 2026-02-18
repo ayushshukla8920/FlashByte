@@ -7,12 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class InMemoryStore {
-
     private final ConcurrentHashMap<String, ValueEntry> store = new ConcurrentHashMap<>();
-
-    /**
-     * SET key value [ttlMillis]
-     */
     public void set(String key, String value, long ttlMillis) {
         long expiryAt = ttlMillis > 0
                 ? System.currentTimeMillis() + ttlMillis
@@ -20,17 +15,15 @@ public class InMemoryStore {
 
         store.put(key, new ValueEntry(value, expiryAt));
     }
-
-    /**
-     * GET key
-     */
     public String get(String key) {
+        long start = System.nanoTime();
+        
         ValueEntry entry = store.get(key);
+        long end = System.nanoTime();
+        System.out.println("Store time: " + (end - start) / 1000 + " µs");
         if (entry == null) {
             return null;
         }
-
-        // Lazy expiry
         if (entry.isExpired()) {
             store.remove(key);
             return null;
@@ -51,7 +44,8 @@ public class InMemoryStore {
      */
     public boolean exists(String key) {
         ValueEntry entry = store.get(key);
-        if (entry == null) return false;
+        if (entry == null)
+            return false;
 
         if (entry.isExpired()) {
             store.remove(key);
